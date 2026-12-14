@@ -1,6 +1,8 @@
 package handlers
 
 import (
+	"database/sql"
+	"errors"
 	"fmt"
 	"math"
 	"net/http"
@@ -9,6 +11,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/go-chi/chi/v5"
 
 	"github.com/yugo412/schedule-core/app"
 	"github.com/yugo412/schedule-core/domains/event/models"
@@ -39,14 +43,16 @@ var allowedFacets = map[string]bool{
 }
 
 type ScheduleHandler struct {
-	app      *app.App
-	service  *services.ScheduleSearchService
-	location *time.Location
+	app           *app.App
+	service       *services.ScheduleSearchService
+	detailService *services.ScheduleDetailService
+	location      *time.Location
 }
 
 func NewScheduleHandler(
 	app *app.App,
 	service *services.ScheduleSearchService,
+	detailService *services.ScheduleDetailService,
 ) *ScheduleHandler {
 	location, err := time.LoadLocation(app.Config.ApiTimezone)
 	if err != nil {
@@ -54,9 +60,10 @@ func NewScheduleHandler(
 	}
 
 	return &ScheduleHandler{
-		app:      app,
-		service:  service,
-		location: location,
+		app:           app,
+		service:       service,
+		detailService: detailService,
+		location:      location,
 	}
 }
 
@@ -93,6 +100,68 @@ func (h *ScheduleHandler) List(w http.ResponseWriter, r *http.Request) {
 	)
 
 	api.JSON(w, http.StatusOK, result)
+}
+
+func (h *ScheduleHandler) Show(w http.ResponseWriter, r *http.Request) {
+	slug := strings.TrimSpace(chi.URLParam(r, "slug"))
+
+	if slug == "" || len(slug) > 255 {
+		api.Error(
+			w,
+			http.StatusBadRequest,
+			"invalid_parameter",
+			"slug is invalid",
+		)
+
+		return
+	}
+
+	if h.app.DB == nil || h.detailService == nil {
+		api.Error(
+			w,
+			http.StatusServiceUnavailable,
+			"detail_unavailable",
+			"Schedule detail is temporarily unavailable",
+		)
+
+		return
+	}
+
+	detail, err := h.detailService.Detail(r.Context(), slug)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			api.Error(
+				w,
+				http.StatusNotFound,
+				"not_found",
+				"Schedule not found",
+			)
+
+			return
+		}
+
+		h.app.Logger.Error(
+			"failed to load schedule detail",
+			"slug", slug,
+			"error", err,
+		)
+
+		api.Error(
+			w,
+			http.StatusServiceUnavailable,
+			"detail_unavailable",
+			"Schedule detail is temporarily unavailable",
+		)
+
+		return
+	}
+
+	w.Header().Set(
+		"Cache-Control",
+		"public, max-age=30, stale-while-revalidate=60",
+	)
+
+	api.JSON(w, http.StatusOK, detail)
 }
 
 func (h *ScheduleHandler) parseFilter(
