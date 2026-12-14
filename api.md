@@ -1,6 +1,6 @@
 # Schedules API
 
-Public read-only API for listing and searching running schedules.
+Public read-only API for listing, searching, and fetching running schedule details.
 
 - Production: `https://api.schedules.run`
 - Local: `http://127.0.0.1:18080`
@@ -131,6 +131,67 @@ Error body:
 - Responses include `Cache-Control: public, max-age=30, stale-while-revalidate=60`.
 - CORS is limited to the configured origins.
 - Requests are rate limited per client IP.
+
+## `GET /v1/schedules/{slug}`
+
+Returns details for one schedule. `slug` is the same slug used in the event URL.
+
+```bash
+curl -s "https://api.schedules.run/v1/schedules/wilis-run"
+```
+
+### Response
+
+```json
+{
+  "url": "https://schedules.run/event/wilis-run",
+  "registration_url": "https://jadwallari.com/official/wilis-run",
+  "slug": "wilis-run",
+  "title": "Wilis Run",
+  "description": "Deskripsi jadwal lari.",
+  "badge": "verified",
+  "started_at": "2026-12-18T22:00:00Z",
+  "finished_at": "2026-12-19T22:00:00Z",
+  "registration_opened_at": "2026-01-01T00:00:00Z",
+  "local_started_at": "Sabtu, 19 Desember 2026",
+  "date": { "day": "19", "month": "Des", "year": "2026" },
+  "is_virtual": false,
+  "venue": "Candi Dadi",
+  "city": "Kabupaten Tulungagung",
+  "region": "Jawa Timur",
+  "location": "Candi Dadi, Kabupaten Tulungagung, Jawa Timur",
+  "types": ["Race", "Trail Run"],
+  "distances": ["5K", "10K"],
+  "packages": [
+    {
+      "title": "5K Umum",
+      "price": 250000,
+      "price_type": "normal",
+      "is_sold": false,
+      "url": "https://example.com/5k",
+      "started_at": "2026-01-01T00:00:00Z",
+      "ended_at": "2026-02-01T00:00:00Z",
+      "quota": 100
+    }
+  ]
+}
+```
+
+Notes:
+
+- `description` is the stored schedule description.
+- `packages` excludes hidden packages.
+- `registration_url` is null when the schedule has no registration link.
+- `location` is composed from venue, city, and region.
+
+### Errors
+
+| Status | Code | Meaning |
+| --- | --- | --- |
+| `400` | `invalid_parameter` | The slug is invalid. |
+| `404` | `not_found` | No schedule matches the slug. |
+| `429` | `rate_limit_exceeded` | Too many requests. |
+| `503` | `detail_unavailable` | The database is not available. |
 
 ## Configuration
 
