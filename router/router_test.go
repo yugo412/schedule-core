@@ -528,3 +528,26 @@ func TestRootRouteTracksEvent(
 		)
 	}
 }
+
+func TestApiSchedulesRouteIsRegistered(t *testing.T) {
+	router, _, _, _ := setupRouter(t)
+
+	request := httptest.NewRequest(
+		http.MethodGet,
+		"/v1/schedules",
+		nil,
+	)
+
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, request)
+
+	response := recorder.Result()
+
+	if response.StatusCode != http.StatusServiceUnavailable {
+		t.Errorf(
+			"expected status %d, got %d",
+			http.StatusServiceUnavailable,
+			response.StatusCode,
+		)
+	}
+}
