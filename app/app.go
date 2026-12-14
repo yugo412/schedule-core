@@ -5,6 +5,7 @@ import (
 
 	"github.com/vinovest/sqlx"
 	"github.com/yugo412/schedule-core/config"
+	"github.com/yugo412/schedule-core/integrations/meilisearch"
 	"github.com/yugo412/schedule-core/integrations/umami"
 )
 
@@ -13,5 +14,6 @@ type App struct {
 	DB     *sqlx.DB
 	Logger *slog.Logger
 
-	Umami *umami.Client
+	Umami       *umami.Client
+	Meilisearch *meilisearch.Client
 }

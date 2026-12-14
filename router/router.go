@@ -6,6 +6,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/yugo412/schedule-core/app"
 	"github.com/yugo412/schedule-core/domains/analytic"
+	"github.com/yugo412/schedule-core/domains/event"
 	"github.com/yugo412/schedule-core/domains/redirect"
 	"github.com/yugo412/schedule-core/integrations/umami"
 )
@@ -37,6 +38,8 @@ func New(app *app.App) *chi.Mux {
 	})
 
 	r.Route("/stats", analytic.Routes(app))
+
+	r.Route("/v1", event.APIRoutes(app))
 
 	r.Route("/", redirect.Routes(app))
 
